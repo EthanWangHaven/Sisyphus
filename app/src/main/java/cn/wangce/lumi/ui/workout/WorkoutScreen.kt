@@ -172,31 +172,38 @@ private fun rememberDayDateFmt(): DateTimeFormatter {
 
 // 锻炼页（顶层 Tab）：运动大标题 + 概览/统计双 Tab + 记录 BottomSheet
 @Composable
-fun WorkoutScreen(viewModel: WorkoutViewModel = hiltViewModel()) {
+fun WorkoutScreen(
+    viewModel: WorkoutViewModel = hiltViewModel(),
+    embedded: Boolean = false,
+    externalTab: Int? = null,
+) {
     val month by viewModel.currentMonth.collectAsStateWithLifecycle()
     val selectedDate by viewModel.selected.collectAsStateWithLifecycle()
     val monthWorkouts by viewModel.monthWorkouts.collectAsStateWithLifecycle()
     val dayWorkouts by viewModel.dayWorkouts.collectAsStateWithLifecycle()
 
-    var tab by remember { mutableStateOf(0) }
+    var localTab by remember { mutableStateOf(0) }
+    val tab = externalTab ?: localTab
     var showSheet by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .padding(horizontal = 20.dp),
+            .then(if (embedded) Modifier else Modifier.statusBarsPadding())
+            .padding(horizontal = if (embedded) 0.dp else 20.dp),
     ) {
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.s37b6de),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(12.dp))
-        WorkoutTabs(tab = tab, onSelect = { tab = it })
-        Spacer(Modifier.height(14.dp))
+        if (!embedded) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.s37b6de),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(12.dp))
+            WorkoutTabs(tab = localTab, onSelect = { localTab = it })
+            Spacer(Modifier.height(14.dp))
+        }
         if (tab == 0) {
             OverviewTab(
                 month = month,
@@ -230,49 +237,17 @@ fun WorkoutScreen(viewModel: WorkoutViewModel = hiltViewModel()) {
     }
 }
 
-// 双 Tab：概览 | 统计（墨色下划线，模仿参考图 Workouts/Nutritions 款式）
+// 双 Tab：概览 / 统计，与设置、记录页共用同一枚 iOS 分段指示器。
 @Composable
 private fun WorkoutTabs(tab: Int, onSelect: (Int) -> Unit) {
-    val labels = listOf(
-        stringResource(R.string.wk_overview),
-        stringResource(R.string.sx_stats),
+    SegmentedControl(
+        options = listOf(
+            SegmentedOption(0, stringResource(R.string.wk_overview)),
+            SegmentedOption(1, stringResource(R.string.sx_stats)),
+        ),
+        selected = tab,
+        onSelect = onSelect,
     )
-    Row(modifier = Modifier.fillMaxWidth()) {
-        labels.forEachIndexed { index, label ->
-            val active = tab == index
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { onSelect(index) }
-                    .padding(bottom = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (active) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-                Spacer(Modifier.height(6.dp))
-                Box(
-                    modifier = Modifier
-                        .size(width = 28.dp, height = 3.dp)
-                        .clip(RoundedCornerShape(percent = 50))
-                        .background(
-                            if (active) MaterialTheme.colorScheme.onSurface else Color.Transparent,
-                        ),
-                )
-            }
-        }
-    }
 }
 
 // 概览 Tab：月历卡 + 当日记录卡 +（有记录时）锻炼时间卡 + 本月之最卡
@@ -332,7 +307,7 @@ private fun WorkoutMonthCalendar(
     }
     val cells = remember(month, gridStart) { (0 until 42).map { gridStart.plusDays(it.toLong()) } }
     // 选中日 = 墨色实心（与全 App「黑即强调」一致，不再用品牌蓝渐变）
-    val selectedDayBg = if (dark) AccentPaper else AccentInk
+    val selectedDayBg = MaterialTheme.colorScheme.tertiary
 
     GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 24) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -424,7 +399,7 @@ private fun WorkoutMonthCalendar(
                                     .then(
                                         if (isToday && !isSelected) {
                                             // 今日墨色实心圆（Daylet 式），选中态让位琥珀底
-                                            Modifier.background(MaterialTheme.colorScheme.onSurface, CircleShape)
+                                            Modifier.background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.14f), CircleShape)
                                         } else {
                                             Modifier
                                         },
@@ -444,9 +419,9 @@ private fun WorkoutMonthCalendar(
                                             else -> FontWeight.Medium
                                         },
                                         color = when {
-                                            isSelected -> if (dark) AccentInk else Color.White
+                                            isSelected -> Color.White
                                             !inMonth -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
-                                            isToday -> if (dark) AccentInk else MaterialTheme.colorScheme.surface
+                                            isToday -> MaterialTheme.colorScheme.tertiary
                                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                                         },
                                     )
@@ -458,7 +433,7 @@ private fun WorkoutMonthCalendar(
                                             .clip(CircleShape)
                                             .background(
                                                 when {
-                                                    isSelected -> (if (dark) AccentInk else Color.White).copy(alpha = 0.55f)
+                                                    isSelected -> Color.White.copy(alpha = 0.60f)
                                                     dotColor != null -> dotColor
                                                     else -> Color.Transparent
                                                 },
@@ -1135,6 +1110,7 @@ private fun ColumnScope.StatsTab(viewModel: WorkoutViewModel) {
             ),
             selected = period,
             onSelect = { period = it },
+            height = 40.dp,
         )
         Spacer(Modifier.height(10.dp))
         Text(

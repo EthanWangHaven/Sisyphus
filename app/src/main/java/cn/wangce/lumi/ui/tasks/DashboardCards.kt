@@ -1,6 +1,8 @@
 package cn.wangce.lumi.ui.tasks
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -24,12 +26,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AcUnit
 import androidx.compose.material.icons.outlined.BlurOn
 import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.FilterDrama
 import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material.icons.outlined.Grain
-import androidx.compose.material.icons.outlined.HourglassEmpty
-import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Umbrella
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.outlined.WbSunny
@@ -55,13 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.wangce.lumi.R
 import cn.wangce.lumi.ui.components.GlassCard
-import cn.wangce.lumi.ui.components.pressScale
 import cn.wangce.lumi.ui.theme.AccentInk
 import cn.wangce.lumi.ui.theme.AccentPaper
-import cn.wangce.lumi.ui.theme.CategoryColor
-import cn.wangce.lumi.ui.theme.CategoryGreen
-import cn.wangce.lumi.ui.theme.CategoryIndigo
-import cn.wangce.lumi.ui.theme.CategoryPink
 import cn.wangce.lumi.ui.theme.DurState
 import cn.wangce.lumi.ui.theme.LightCardBg
 import cn.wangce.lumi.ui.theme.LocalDarkTheme
@@ -187,8 +181,8 @@ fun WeekBar() {
         }
     }
     // 今日墨黑锚点：浅色墨底白字，深色纸白底墨字
-    val todayBg = if (dark) AccentPaper else AccentInk
-    val todayFg = if (dark) AccentInk else Color.White
+    val todayBg = MaterialTheme.colorScheme.tertiary
+    val todayFg = Color.White
     // 周几标签（按当前语言取 一/二/… 或 Mon/Tue/…）
     val weekLabels = listOf(
         stringResource(R.string.s7941da),
@@ -199,60 +193,62 @@ fun WeekBar() {
         stringResource(R.string.s61b453),
         stringResource(R.string.s3edddd),
     )
-    Row(
+    GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        cornerRadius = 20,
+        elevation = 1,
     ) {
-        days.forEach { day ->
-            val isToday = day == today
-            val bg by animateColorAsState(
-                targetValue = if (isToday) {
-                    Color.Transparent
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)
-                },
-                animationSpec = tween(DurState),
-                label = "weekBg",
-            )
-            val modifier = if (isToday) {
-                Modifier
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            days.forEach { day ->
+                val isToday = day == today
+                val bg by animateColorAsState(
+                    targetValue = if (isToday) todayBg else Color.Transparent,
+                    animationSpec = tween(DurState),
+                    label = "weekBg",
+                )
+                val cellShape = squircle(RadiusControl)
+                val modifier = Modifier
                     .weight(1f)
-                    .height(56.dp)
-                    .shadow(
-                        6.dp,
-                        squircle(RadiusControl),
-                        spotColor = if (dark) ShadowDark else ShadowLight,
+                    .height(48.dp)
+                    .then(
+                        if (isToday) {
+                            Modifier.shadow(
+                                4.dp,
+                                cellShape,
+                                spotColor = if (dark) ShadowDark else ShadowLight,
+                            )
+                        } else {
+                            Modifier
+                        },
                     )
-                    .clip(squircle(RadiusControl))
-                    .background(todayBg)
-            } else {
-                Modifier
-                    .weight(1f)
-                    .height(56.dp)
-                    .clip(squircle(RadiusControl))
+                    .clip(cellShape)
                     .background(bg)
-            }
-            Column(
-                modifier = modifier,
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    text = weekLabels[day.dayOfWeek.value - 1],
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isToday) {
-                        todayFg.copy(alpha = 0.70f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = day.dayOfMonth.toString(),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isToday) todayFg else MaterialTheme.colorScheme.onSurface,
-                )
+                Column(
+                    modifier = modifier,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = weekLabels[day.dayOfWeek.value - 1],
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isToday) {
+                            todayFg.copy(alpha = 0.72f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                    Text(
+                        text = day.dayOfMonth.toString(),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isToday) todayFg else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
         }
     }
@@ -271,120 +267,214 @@ fun ProgressWeatherCard(
     greeting: String,
     onEditGreeting: () -> Unit = {},
 ) {
-    val dark = LocalDarkTheme.current
-    val heroShape = squircle(RadiusHero)
-    val fg = MaterialTheme.colorScheme.onSurface
-    val trackColor = fg.copy(alpha = 0.10f)
-    val fillColor = fg
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(8.dp, heroShape, ambientColor = ShadowLight, spotColor = ShadowLight)
-            .clip(heroShape)
-            .background(if (dark) MaterialTheme.colorScheme.surface else LightCardBg)
-            .border(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.10f), heroShape)
-            .padding(horizontal = 20.dp, vertical = 20.dp),
+    val accent = MaterialTheme.colorScheme.tertiary
+    val ringTrack = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val total = pending + done
+    val fraction = if (total == 0) 0f else done.toFloat() / total
+    val animatedFraction by animateFloatAsState(
+        targetValue = fraction,
+        animationSpec = tween(520, easing = FastOutSlowInEasing),
+        label = "heroProgress",
+    )
+
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 24,
+        elevation = 4,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = greeting,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = fg,
-                modifier = Modifier.combinedClickable(
-                    onClick = {},
-                    onLongClick = onEditGreeting, // 长按问候语：自定义弹窗
-                ),
-            )
-            Spacer(Modifier.height(12.dp))
-            // 今日待办大数字（displaySmall + tnum 防抖版）
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = "$pending",
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = fg,
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.today_todo),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-            // 进度条 + done/total
-            val total = pending + done
-            val fraction = if (total == 0) 0f else done.toFloat() / total
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(percent = 50))
-                        .background(trackColor),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(fraction)
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(percent = 50))
-                            .background(fillColor),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = greeting,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.combinedClickable(
+                            onClick = {},
+                            onLongClick = onEditGreeting,
+                        ),
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = stringResource(R.string.today_overview_label),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "$done/$total",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (weather != null) {
+                    WeatherBadge(weather)
+                }
             }
-        }
-        Spacer(Modifier.width(SpaceS))
-        Box(contentAlignment = Alignment.Center) {
-            if (weather != null) {
-                WeatherColumn(weather)
-            } else {
-                GeometryDecoration()
-            }
-        }
-        }
-        // 逐小时预报通栏（hero 底部横条，hairline 分隔）
-        if (weather != null && weather.hourly.isNotEmpty()) {
-            Spacer(Modifier.height(SpaceS))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(fg.copy(alpha = 0.08f)),
-            )
-            Spacer(Modifier.height(12.dp))
-            Row(modifier = Modifier.fillMaxWidth()) {
-                weather.hourly.forEachIndexed { index, h ->
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+
+            Spacer(Modifier.height(18.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier.size(112.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val stroke = 10.dp.toPx()
+                        drawArc(
+                            color = ringTrack,
+                            startAngle = -90f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            style = Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                        )
+                        drawArc(
+                            color = accent,
+                            startAngle = -90f,
+                            sweepAngle = 360f * animatedFraction,
+                            useCenter = false,
+                            style = Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "$pending",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "$done/$total",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(18.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.today_todo),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = if (total == 0) {
+                            stringResource(R.string.s48c14f)
+                        } else {
+                            stringResource(R.string.todo_progress_fmt, done, total)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(percent = 50))
+                            .background(accent.copy(alpha = 0.12f))
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
                     ) {
                         Text(
-                            text = "%02d:00".format(h.hour),
-                            fontSize = 13.sp,
-                            fontWeight = if (index == 0) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (index == 0) fg else fg.copy(alpha = 0.55f),
-                            maxLines = 1,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Icon(
-                            imageVector = iconForCondition(h.conditionCode),
-                            contentDescription = null,
-                            tint = if (index == 0) fg else fg.copy(alpha = 0.55f),
-                            modifier = Modifier.size(22.dp),
+                            text = stringResource(R.string.today_focus_label),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = accent,
                         )
                     }
                 }
             }
+
+            if (weather != null && weather.hourly.isNotEmpty()) {
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    weather.hourly.forEachIndexed { index, h ->
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(
+                                    if (index == 0) accent.copy(alpha = 0.10f)
+                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.035f),
+                                )
+                                .padding(vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = "%02d:00".format(h.hour),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (index == 0) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (index == 0) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                            Spacer(Modifier.height(5.dp))
+                            Icon(
+                                imageVector = iconForCondition(h.conditionCode),
+                                contentDescription = null,
+                                tint = if (index == 0) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = "${h.temperatureC}°",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun WeatherBadge(weather: WeatherData) {
+    val condLabel = when (weather.conditionCode) {
+        0 -> stringResource(R.string.seabe42)
+        1 -> stringResource(R.string.s786139)
+        2 -> stringResource(R.string.sca4062)
+        3 -> stringResource(R.string.s090606)
+        4 -> stringResource(R.string.s42b8a6)
+        5 -> stringResource(R.string.sa65bb4)
+        6 -> stringResource(R.string.s954337)
+        7 -> stringResource(R.string.sc4fccd)
+        else -> stringResource(R.string.sb2df13)
+    }
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.055f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = iconForCondition(weather.conditionCode),
+            contentDescription = condLabel,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = "${weather.temperatureC}°",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.width(5.dp))
+        Text(
+            text = condLabel,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
     }
 }
 
@@ -452,84 +542,5 @@ private fun GeometryDecoration() {
             radius = 7.dp.toPx(),
             center = Offset(24.dp.toPx(), 56.dp.toPx()),
         )
-    }
-}
-
-// ============ 快捷入口 ============
-
-// 快捷入口三小卡：期待 / 音乐 / 习惯打卡（pastel 图标块，按压 0.98 spring 反馈）
-@Composable
-fun QuickEntriesRow(
-    onOpenExpects: () -> Unit,
-    onOpenMusic: () -> Unit,
-    onOpenHabits: () -> Unit,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        QuickEntryCard(
-            modifier = Modifier.weight(1f),
-            icon = Icons.Outlined.HourglassEmpty,
-            title = stringResource(R.string.sx_entry),
-            category = CategoryIndigo,
-            onClick = onOpenExpects,
-        )
-        QuickEntryCard(
-            modifier = Modifier.weight(1f),
-            icon = Icons.Outlined.MusicNote,
-            title = stringResource(R.string.s95521b),
-            category = CategoryPink,
-            onClick = onOpenMusic,
-        )
-        QuickEntryCard(
-            modifier = Modifier.weight(1f),
-            icon = Icons.Outlined.EventAvailable,
-            title = stringResource(R.string.s0d63c6),
-            category = CategoryGreen,
-            onClick = onOpenHabits,
-        )
-    }
-}
-
-@Composable
-private fun QuickEntryCard(
-    modifier: Modifier = Modifier,
-    icon: ImageVector,
-    title: String,
-    category: CategoryColor,
-    onClick: () -> Unit,
-) {
-    // 分类 pastel 图标块：浅色用 bg 底、深色用 fg 低透明浮层（防深色背景上过亮）
-    val iconBg = if (LocalDarkTheme.current) category.fg.copy(alpha = 0.18f) else category.bg
-    GlassCard(
-        modifier = modifier.pressScale(onPress = onClick),
-        cornerRadius = 12,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(iconBg),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = category.fg,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
     }
 }

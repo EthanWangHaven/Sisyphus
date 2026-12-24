@@ -43,7 +43,7 @@
     <string name="sfad522">Done</string>
     <string name="today_todo">Today\'s todos</string>
     <string name="s48b826">No todos yet</string>
-    <string name="s48c14f">Add tasks on the Notes &amp; Todos page</string>
+    <string name="s48c14f">Tap the button below to add your first task</string>
     <string name="s714675">Tap the + button to add tasks</string>
     <string name="s7c5b9b">No matching notes</string>
     <string name="s33930e">Capture your first everyday snippet</string>
@@ -355,4 +355,51 @@
     <string name="music_add_err_no_lyrics">No lyrics available for this song</string>
     <string name="music_add_err_search_no_lyrics">No lyrics matched</string>
     <string name="music_add_err_read_file">Failed to read file</string>
+<!-- ============ Navigation & unified entry points ============ -->
+    <string name="nav_today">Today</string>
+    <string name="nav_records">Journal</string>
+    <string name="records_title">Journal</string>
+    <string name="quick_entries">Shortcuts</string>
+    <string name="todo_add_cta">Add a task</string>
+    <string name="moment_capture_cta">Capture a moment</string>
+
+    <!-- ============ Focus interaction ============ -->
+    <string name="focus_start_button">Go</string>
+    <string name="focus_finish">Finish</string>
+    <string name="focus_give_up">Give up</string>
+    <string name="focus_terrain_hill">Hill</string>
+    <string name="focus_terrain_ground">Ground</string>
+    <string name="nav_journal">Journal</string>
+    <string name="nav_health">Health</string>
+    <string name="nav_more">More</string>
+    <string name="journal_title">Journal</string>
+    <string name="journal_subtitle">Notes and moments, kept in one place</string>
+    <string name="health_title">Health</string>
+    <string name="health_subtitle">Movement and habits, at a glance</string>
+    <string name="more_title">More</string>
+    <string name="more_subtitle">Music, countdowns and preferences</string>
+    <string name="more_tools">Tools</string>
+    <string name="more_music_desc">Healing playlists &amp; sleep timer</string>
+    <string name="more_expects_desc">Meaningful dates, in sight</string>
+    <string name="more_settings_desc">Appearance, language &amp; about</string>
+    <string name="todo_progress_fmt">Completed %1$d of %2$d</string>
+    <string name="today_focus_label">A calm step forward</string>
+    <string name="focus_title">Focus</string>
+    <string name="focus_subtitle">One stone at a time</string>
+    <string name="focus_ritual">Choose a ritual</string>
+    <string name="focus_session_hint">Stay with the climb</string>
+    <string name="settings_subtitle">Appearance, language and preferences</string>
+    <string name="today_overview_label">Today at a glance</string>
+    <string name="system_short">System</string>
+    <string name="auto_short">Auto</string>
+    <string name="light_short">Light</string>
+    <string name="dark_short">Dark</string>
+    <string name="add_todo_hint">What needs to be done?</string>
+    <string name="s1d9c70">Previous</string>
+    <string name="music_cover_title">Set cover</string>
+    <string name="music_cover_hint">NetEase/QQ Music link or ID</string>
+    <string name="music_cover_ok">Fetch</string>
+    <string name="music_cover_bad_input">Could not recognize the track. Enter a NetEase/QQ Music link or NetEase numeric ID.</string>
+    <string name="music_cover_no_pic">No cover found for this track</string>
+    <string name="music_cover_updated">Cover updated</string>
 </resources>

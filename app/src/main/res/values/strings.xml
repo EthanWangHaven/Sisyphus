@@ -43,7 +43,7 @@
     <string name="sfad522">已完成</string>
     <string name="today_todo">今日待办</string>
     <string name="s48b826">暂无待办事项</string>
-    <string name="s48c14f">到「笔记和待办」页添加任务</string>
+    <string name="s48c14f">点击下方按钮添加第一条待办</string>
     <string name="s714675">点击右下角加号添加任务</string>
     <string name="s7c5b9b">没有找到相关备忘录</string>
     <string name="s33930e">记录你的第一条日常碎片吧</string>
@@ -362,4 +362,44 @@
     <string name="music_add_err_no_lyrics">该歌曲暂无歌词</string>
     <string name="music_add_err_search_no_lyrics">未匹配到歌词</string>
     <string name="music_add_err_read_file">文件读取失败</string>
+<!-- ============ 导航与统一入口 ============ -->
+    <string name="nav_today">今日</string>
+    <string name="nav_records">记录</string>
+    <string name="records_title">记录</string>
+    <string name="quick_entries">快捷入口</string>
+    <string name="todo_add_cta">添加待办</string>
+    <string name="moment_capture_cta">记录此刻</string>
+
+    <!-- ============ 专注交互 ============ -->
+    <string name="focus_start_button">开始</string>
+    <string name="focus_finish">完成</string>
+    <string name="focus_give_up">放弃</string>
+    <string name="focus_terrain_hill">上坡</string>
+    <string name="focus_terrain_ground">平地</string>
+    <string name="nav_journal">记录</string>
+    <string name="nav_health">健康</string>
+    <string name="nav_more">更多</string>
+    <string name="journal_title">记录</string>
+    <string name="journal_subtitle">笔记与瞬间，都收在这里</string>
+    <string name="health_title">健康</string>
+    <string name="health_subtitle">运动与习惯，一目了然</string>
+    <string name="more_title">更多</string>
+    <string name="more_subtitle">音乐、期待与偏好设置</string>
+    <string name="more_tools">工具</string>
+    <string name="more_music_desc">治愈歌单、睡眠定时与曲库管理</string>
+    <string name="more_expects_desc">把值得等待的日子放在眼前</string>
+    <string name="more_settings_desc">外观、语言、字号与关于</string>
+    <string name="todo_progress_fmt">已完成 %1$d / %2$d</string>
+    <string name="today_focus_label">今天，稳稳向前</string>
+    <string name="focus_title">专注</string>
+    <string name="focus_subtitle">一次只推一块石头</string>
+    <string name="focus_ritual">选择专注项目</string>
+    <string name="focus_session_hint">专注当下，稳步向上</string>
+    <string name="settings_subtitle">外观、语言与偏好</string>
+    <string name="today_overview_label">今日一览</string>
+    <string name="system_short">系统</string>
+    <string name="auto_short">自动</string>
+    <string name="light_short">浅色</string>
+    <string name="dark_short">深色</string>
+    <string name="add_todo_hint">要做什么？</string>
 </resources>

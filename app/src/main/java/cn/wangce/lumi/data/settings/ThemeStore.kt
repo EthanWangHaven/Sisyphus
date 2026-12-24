@@ -2,6 +2,7 @@ package cn.wangce.lumi.data.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -20,6 +21,7 @@ private val KEY_GREETING = stringPreferencesKey("home_greeting")
 
 private const val LANG_PREFS = "lumi_settings"
 private const val KEY_LANGUAGE = "app_language"
+private const val KEY_THEME_SYNC = "theme_mode_sync"
 
 // 应用内语言：跟随系统 / 中文 / English
 enum class AppLanguage(val tag: String?) {
@@ -28,22 +30,43 @@ enum class AppLanguage(val tag: String?) {
     EN("en"),
 }
 
-// 偏好持久化：主题模式走 DataStore；语言走 SharedPreferences
-// （attachBaseContext 需要同步读取，DataStore 是异步的读不了）
+// 偏好持久化：主题模式主数据走 DataStore；同步镜像到 SharedPreferences，
+// 便于 Activity 在 setContent 之前确定系统栏明暗，避免深色模式出现白色系统栏。
 class ThemeStore(private val context: Context) {
 
     private val langPrefs: SharedPreferences =
         context.getSharedPreferences(LANG_PREFS, Context.MODE_PRIVATE)
 
     val themeMode: Flow<ThemeMode> = context.themeDataStore.data.map { prefs ->
-        runCatching { ThemeMode.valueOf(prefs[KEY_THEME_MODE] ?: ThemeMode.SYSTEM.name) }
-            .getOrDefault(ThemeMode.SYSTEM)
+        val resolved = runCatching {
+            ThemeMode.valueOf(prefs[KEY_THEME_MODE] ?: ThemeMode.SYSTEM.name)
+        }.getOrDefault(ThemeMode.SYSTEM)
+        // 兼容旧版本只写 DataStore 的情况：首次读到后补写同步镜像。
+        if (langPrefs.getString(KEY_THEME_SYNC, null) != resolved.name) {
+            langPrefs.edit().putString(KEY_THEME_SYNC, resolved.name).apply()
+        }
+        resolved
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
+        langPrefs.edit().putString(KEY_THEME_SYNC, mode.name).apply()
         context.themeDataStore.edit { prefs ->
             prefs[KEY_THEME_MODE] = mode.name
         }
+    }
+
+    fun currentThemeMode(): ThemeMode = runCatching {
+        ThemeMode.valueOf(
+            langPrefs.getString(KEY_THEME_SYNC, ThemeMode.SYSTEM.name) ?: ThemeMode.SYSTEM.name,
+        )
+    }.getOrDefault(ThemeMode.SYSTEM)
+
+    fun isDarkNow(): Boolean = when (currentThemeMode()) {
+        ThemeMode.DARK -> true
+        ThemeMode.LIGHT -> false
+        ThemeMode.SYSTEM ->
+            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
     }
 
     // 字体粗细档位：-200 细 / 0 标准 / +200 粗（旧版 0/100/200，非新档值统一归 0）

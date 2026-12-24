@@ -78,6 +78,8 @@ import cn.wangce.lumi.ui.components.LumiDialog
 import cn.wangce.lumi.ui.components.LumiDialogButtons
 import cn.wangce.lumi.ui.components.PrimaryPillButton
 import cn.wangce.lumi.ui.components.SecondaryButton
+import cn.wangce.lumi.ui.components.SegmentedControl
+import cn.wangce.lumi.ui.components.SegmentedOption
 import cn.wangce.lumi.ui.components.SelectableChip
 import cn.wangce.lumi.ui.components.SwipeToDeleteRow
 import cn.wangce.lumi.ui.components.bottomNavSpace
@@ -107,6 +109,9 @@ private enum class NotesTab(@StringRes val labelRes: Int, val icon: ImageVector)
 fun NotesScreen(
     onOpenNote: (Long) -> Unit,
     onNewNote: () -> Unit,
+    embedded: Boolean = false,
+    startOnNotes: Boolean = false,
+    showTabs: Boolean = true,
     notesViewModel: NotesViewModel = hiltViewModel(),
     tasksViewModel: TasksViewModel = hiltViewModel(),
 ) {
@@ -121,7 +126,7 @@ fun NotesScreen(
     val todoQuery by tasksViewModel.query.collectAsStateWithLifecycle()
 
     // 进入页面默认先展示待办；rememberSaveable 保证旋转/重建后 tab 与内容一致
-    var tab by rememberSaveable { mutableStateOf(NotesTab.TODOS) }
+    var tab by rememberSaveable { mutableStateOf(if (startOnNotes) NotesTab.NOTES else NotesTab.TODOS) }
     var pendingDeleteNote by remember { mutableStateOf<NoteEntity?>(null) }
     var editingTodo by remember { mutableStateOf<TodoEntity?>(null) }
     var pendingDeleteTodo by remember { mutableStateOf<TodoEntity?>(null) }
@@ -130,20 +135,30 @@ fun NotesScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding(),
+            .then(if (embedded) Modifier else Modifier.statusBarsPadding()),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp),
+                .then(if (embedded) Modifier else Modifier.padding(horizontal = 20.dp)),
         ) {
-            Spacer(Modifier.height(8.dp))
-            NotesTabSwitcher(
-                current = tab,
-                onSelect = { tab = it },
-                compact = true,
-            )
-            Spacer(Modifier.height(12.dp))
+            if (!embedded) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.records_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(14.dp))
+            }
+            if (showTabs) {
+                NotesTabSwitcher(
+                    current = tab,
+                    onSelect = { tab = it },
+                )
+                Spacer(Modifier.height(12.dp))
+            }
             // 搜索框按 tab 绑定各自的查询：待办 tab 过滤待办、笔记 tab 过滤笔记
             val onNotes = tab == NotesTab.NOTES
             SearchField(
@@ -169,6 +184,7 @@ fun NotesScreen(
                         imageStore = notesViewModel.imageStore,
                         onSelectTag = notesViewModel::selectTag,
                         onOpenNote = onOpenNote,
+                        onCreateNote = onNewNote,
                         onDeleteNote = { notesViewModel.deleteNote(it.id) },
                         onRequestDeleteNote = { pendingDeleteNote = it },
                     )
@@ -176,6 +192,7 @@ fun NotesScreen(
                         todos = todos,
                         todoFilter = todoFilter,
                         onSetFilter = tasksViewModel::setFilter,
+                        onAddTodo = { showAddTodo = true },
                         onToggle = { tasksViewModel.toggleTodo(it) },
                         onEdit = { editingTodo = it },
                         onRequestDeleteTodo = { pendingDeleteTodo = it },
@@ -274,6 +291,7 @@ private fun NotesTabContent(
     imageStore: ImageStore,
     onSelectTag: (String) -> Unit,
     onOpenNote: (Long) -> Unit,
+    onCreateNote: () -> Unit,
     onDeleteNote: (NoteEntity) -> Unit,
     onRequestDeleteNote: (NoteEntity) -> Unit,
 ) {
@@ -304,6 +322,8 @@ private fun NotesTabContent(
                 } else {
                     Icons.Outlined.SearchOff
                 },
+                actionLabel = stringResource(R.string.s3147cb),
+                onAction = onCreateNote,
             )
         } else {
             LazyVerticalStaggeredGrid(
@@ -337,6 +357,7 @@ private fun TodosTabContent(
     todos: List<TodoEntity>,
     todoFilter: TodoFilter,
     onSetFilter: (TodoFilter) -> Unit,
+    onAddTodo: () -> Unit,
     onToggle: (TodoEntity) -> Unit,
     onEdit: (TodoEntity) -> Unit,
     onRequestDeleteTodo: (TodoEntity) -> Unit,
@@ -352,6 +373,8 @@ private fun TodosTabContent(
                 description = stringResource(R.string.s714675),
                 modifier = Modifier.weight(1f),
                 icon = Icons.Outlined.TaskAlt,
+                actionLabel = stringResource(R.string.add_todo_title),
+                onAction = onAddTodo,
             )
         } else {
             LazyColumn(
@@ -378,7 +401,7 @@ private fun TodosTabContent(
 
 // 添加待办弹窗：中央圆角卡片 + 输入框 + 取消/保存胶囊（风格对齐瞬间页删除弹窗）
 @Composable
-private fun AddTodoDialog(
+internal fun AddTodoDialog(
     onAdd: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -409,6 +432,7 @@ private fun AddTodoDialog(
             value = text,
             onValueChange = { text = it },
             modifier = Modifier.fillMaxWidth(),
+            hint = stringResource(R.string.add_todo_hint),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
         )
@@ -559,62 +583,25 @@ private fun NoteCard(
     }
 }
 
-// 「笔记/待办」分段切换：玻璃容器 + 选中黑胶囊（compact 用于标题行：无图标、更小内边距）
+// 「待办 / 笔记」分段切换：与设置、运动页共用同一枚 iOS 分段指示器。
 @Composable
 private fun NotesTabSwitcher(
     current: NotesTab,
     onSelect: (NotesTab) -> Unit,
     modifier: Modifier = Modifier,
-    compact: Boolean = false,
 ) {
-    GlassCard(modifier = modifier, cornerRadius = 24, elevation = 4) {
-        Row(
-            modifier = Modifier.padding(if (compact) 4.dp else 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
-        ) {
-            NotesTab.entries.forEach { tabItem ->
-                val selected = tabItem == current
-                // 分段切换选中语言与主筛选一致：墨黑填充白字 / 未选中透明底灰字（黑即强调）
-                val dark = LocalDarkTheme.current
-                val bg = if (selected) {
-                    if (dark) AccentPaper else AccentInk
-                } else {
-                    Color.Transparent
-                }
-                val fg = if (selected) {
-                    if (dark) AccentInk else Color.White
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(bg)
-                        .clickable { onSelect(tabItem) }
-                        .padding(
-                            horizontal = if (compact) 12.dp else 16.dp,
-                            vertical = if (compact) 6.dp else 9.dp,
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (!compact) {
-                        Icon(
-                            imageVector = tabItem.icon,
-                            contentDescription = null,
-                            tint = fg,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    Text(
-                        text = stringResource(tabItem.labelRes),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = fg,
-                    )
-                }
-            }
-        }
-    }
+    SegmentedControl(
+        options = NotesTab.entries.map { tabItem ->
+            SegmentedOption(
+                value = tabItem,
+                label = stringResource(tabItem.labelRes),
+                icon = tabItem.icon,
+            )
+        },
+        selected = current,
+        onSelect = onSelect,
+        modifier = modifier,
+    )
 }
 
 // 笔记卡片日期：M月d日 / MMM d

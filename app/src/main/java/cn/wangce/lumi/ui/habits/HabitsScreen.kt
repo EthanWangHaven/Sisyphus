@@ -87,6 +87,7 @@ import cn.wangce.lumi.ui.components.AppTextField
 import cn.wangce.lumi.ui.components.bottomNavSpace
 import cn.wangce.lumi.ui.components.EmptyState
 import cn.wangce.lumi.ui.components.GlassCard
+import cn.wangce.lumi.ui.components.GlassIconButton
 import cn.wangce.lumi.ui.components.LumiDialog
 import cn.wangce.lumi.ui.components.LumiDialogButtons
 import cn.wangce.lumi.ui.components.PrimaryPillButton
@@ -193,54 +194,55 @@ fun HabitsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .padding(horizontal = 20.dp)
+            .then(if (embedded) Modifier else Modifier.statusBarsPadding())
+            .padding(horizontal = if (embedded) 0.dp else 20.dp)
             // 添加习惯/删除确认弹窗（独立窗口）打开时，整页内容高斯模糊突出弹层
             .then(if (showEditor || pendingDelete != null) Modifier.blur(20.dp) else Modifier),
     ) {
         Spacer(Modifier.height(4.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             if (!embedded) {
-                IconButton(onClick = onBack) {
+                GlassIconButton(onClick = onBack, contentDescription = stringResource(R.string.s5f4112)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.s5f4112),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                Spacer(Modifier.width(4.dp))
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.scd27ec),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(R.string.sf0259b),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            GlassCard(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .clickable {
-                        editingHabit = null
-                        showEditor = true
-                    },
-                cornerRadius = 22,
-            ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.s0b1895),
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp),
                     )
                 }
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.scd27ec),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.sf0259b),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            GlassIconButton(
+                onClick = {
+                    editingHabit = null
+                    showEditor = true
+                },
+                contentDescription = stringResource(R.string.s0b1895),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -256,6 +258,11 @@ fun HabitsScreen(
                 description = stringResource(R.string.s0f5c2c),
                 modifier = Modifier.weight(1f),
                 icon = Icons.Outlined.Eco,
+                actionLabel = stringResource(R.string.s0b1895),
+                onAction = {
+                    editingHabit = null
+                    showEditor = true
+                },
             )
         } else {
             LazyColumn(
@@ -354,7 +361,7 @@ private fun HabitSummaryCard(done: Int, total: Int, bestStreak: Int) {
                         text = "$bestStreak",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.tertiary,
                     )
                     Text(
                         text = stringResource(R.string.days_unit),

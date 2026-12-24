@@ -74,15 +74,19 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.wangce.lumi.R
 import cn.wangce.lumi.data.local.FocusCategoryEntity
+import cn.wangce.lumi.ui.components.AppFab
 import cn.wangce.lumi.ui.components.AppTextField
 import cn.wangce.lumi.ui.components.DangerButton
 import cn.wangce.lumi.ui.components.GhostTextButton
 import cn.wangce.lumi.ui.components.GlassCard
+import cn.wangce.lumi.ui.components.GlassIconButton
 import cn.wangce.lumi.ui.components.LumiDialog
 import cn.wangce.lumi.ui.components.LumiDialogButtons
 import cn.wangce.lumi.ui.components.LumiSheet
 import cn.wangce.lumi.ui.components.PrimaryPillButton
 import cn.wangce.lumi.ui.components.SecondaryButton
+import cn.wangce.lumi.ui.components.SegmentedControl
+import cn.wangce.lumi.ui.components.SegmentedOption
 import cn.wangce.lumi.ui.components.pressScale
 import cn.wangce.lumi.ui.components.bottomNavSpace
 import cn.wangce.lumi.ui.theme.CategoryBlue
@@ -206,101 +210,110 @@ private fun IdleView(
     onOpenStats: () -> Unit,
     onOpenPrint: () -> Unit,
 ) {
-    val dark = LocalDarkTheme.current
+    val accent = MaterialTheme.colorScheme.tertiary
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Spacer(Modifier.height(4.dp))
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            // 统计入口（左上圆钮）
-            GlassCard(
-                modifier = Modifier
-                    .size(44.dp)
-                    .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f), CircleShape)
-                    .clip(CircleShape)
-                    .pressScale(onPress = onOpenStats),
-                cornerRadius = 22,
-            ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Outlined.BarChart,
-                        contentDescription = stringResource(R.string.s042f76),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.focus_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.focus_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            // 打印入口（右上圆钮）：打印专注记录小票
-            GlassCard(
-                modifier = Modifier
-                    .size(44.dp)
-                    .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f), CircleShape)
-                    .clip(CircleShape)
-                    .pressScale(onPress = onOpenPrint),
-                cornerRadius = 22,
+            GlassIconButton(
+                onClick = onOpenStats,
+                contentDescription = stringResource(R.string.s042f76),
             ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Outlined.Print,
-                        contentDescription = stringResource(R.string.focus_print_title),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp),
+                Icon(
+                    imageVector = Icons.Outlined.BarChart,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            GlassIconButton(
+                onClick = onOpenPrint,
+                contentDescription = stringResource(R.string.focus_print_title),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Print,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+
+        Spacer(Modifier.weight(0.8f))
+        GlassCard(
+            modifier = Modifier.size(272.dp),
+            cornerRadius = 136,
+            elevation = 8,
+            shape = CircleShape,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = stringResource(R.string.focus_ritual),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = accent,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    SisyphusCanvas(
+                        terrain = terrain,
+                        running = false,
+                        modifier = Modifier.size(width = 156.dp, height = 58.dp),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    CategoryPicker(
+                        category = category,
+                        customCategories = customCategories,
+                        expanded = pickerOpen,
+                        onExpandedChange = onPickerOpenChange,
+                        onPick = onPickCategory,
+                        onPickFixed = onPickFixed,
+                        onAddCategory = onAddCategory,
+                        onDeleteCategory = onDeleteCategory,
                     )
                 }
             }
         }
+        Spacer(Modifier.weight(0.8f))
 
-        Spacer(Modifier.weight(1f))
-
-        Text(
-            text = stringResource(R.string.s6d6126),
-            style = MaterialTheme.typography.displayMedium,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(30.dp))
-        SisyphusCanvas(terrain = terrain, running = false, modifier = Modifier.size(width = 150.dp, height = 56.dp))
-        Spacer(Modifier.height(46.dp))
-
-        // 分类选择：工作 ›
-        CategoryPicker(
-            category = category,
-            customCategories = customCategories,
-            expanded = pickerOpen,
-            onExpandedChange = onPickerOpenChange,
-            onPick = onPickCategory,
-            onPickFixed = onPickFixed,
-            onAddCategory = onAddCategory,
-            onDeleteCategory = onDeleteCategory,
-        )
-        Spacer(Modifier.height(30.dp))
-
-        // GO 黑色圆钮
-        Box(
-            modifier = Modifier
-                .size(76.dp)
-                .shadow(6.dp, CircleShape, spotColor = if (dark) ShadowDark else ShadowLight)
-                .clip(CircleShape)
-                .background(if (dark) PillBgDark else PillBgLight)
-                .pressScale(onPress = onStart),
-            contentAlignment = Alignment.Center,
+        AppFab(
+            onClick = onStart,
+            size = 76.dp,
         ) {
             Text(
-                text = "GO",
+                text = stringResource(R.string.focus_start_button),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.surface,
+                color = Color.White,
             )
         }
-
-        Spacer(Modifier.weight(1f))
-
-        // 地形切换：Hill / Ground（决定线条形态）
+        Spacer(Modifier.height(22.dp))
         TerrainSwitch(terrain = terrain, onSelect = onTerrainChange)
         Spacer(Modifier.height(bottomNavSpace()))
     }
@@ -317,54 +330,76 @@ private fun RunningView(
     onAbandon: () -> Unit,
     onOpenFixed: (() -> Unit)? = null,
 ) {
-    val dark = LocalDarkTheme.current
+    val accent = MaterialTheme.colorScheme.tertiary
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(28.dp))
-        Text(
-            text = categoryLabel(category),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            // 固定功能（撸宠/吸烟）：点击标签重新进入互动页
-            modifier = onOpenFixed?.let { Modifier.clickable(onClick = it) } ?: Modifier,
-        )
-        Spacer(Modifier.weight(1f))
-
-        Text(
-            text = formatFocusTime(elapsedSec),
-            style = MaterialTheme.typography.displayLarge.copy(
-                fontSize = 56.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 2.sp,
-            ),
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(34.dp))
-        SisyphusCanvas(terrain = terrain, running = true, elapsedSec = elapsedSec, modifier = Modifier.size(width = 210.dp, height = 78.dp))
-
-        Spacer(Modifier.weight(1f))
-
-        // Finish 黑胶囊
-        Box(
+        Spacer(Modifier.height(20.dp))
+        GlassCard(
             modifier = Modifier
-                .height(52.dp)
-                .fillMaxWidth(0.62f)
-                .shadow(5.dp, RoundedCornerShape(16.dp), spotColor = if (dark) ShadowDark else ShadowLight)
-                .clip(RoundedCornerShape(16.dp))
-                .background(if (dark) PillBgDark else PillBgLight)
-                .pressScale(onPress = onFinish),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .weight(1f),
+            cornerRadius = 32,
+            elevation = 6,
         ) {
-            Text(
-                text = "Finish",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.surface,
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(accent.copy(alpha = 0.12f))
+                        .then(onOpenFixed?.let { Modifier.clickable(onClick = it) } ?: Modifier)
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                ) {
+                    Text(
+                        text = categoryLabel(category),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = accent,
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = formatFocusTime(elapsedSec),
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontSize = 64.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.5.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.focus_session_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(24.dp))
+                SisyphusCanvas(
+                    terrain = terrain,
+                    running = true,
+                    elapsedSec = elapsedSec,
+                    modifier = Modifier.size(width = 220.dp, height = 82.dp),
+                )
+                Spacer(Modifier.weight(1f))
+            }
         }
-        GhostTextButton(text = "Give up", onClick = onAbandon)
+        Spacer(Modifier.height(20.dp))
+        PrimaryPillButton(
+            text = stringResource(R.string.focus_finish),
+            onClick = onFinish,
+            modifier = Modifier.fillMaxWidth(0.72f),
+            height = 54.dp,
+        )
+        Spacer(Modifier.height(4.dp))
+        GhostTextButton(text = stringResource(R.string.focus_give_up), onClick = onAbandon)
         Spacer(Modifier.height(bottomNavSpace()))
     }
 }
@@ -380,21 +415,16 @@ private fun StatsView(stats: FocusStats, onBack: () -> Unit) {
     ) {
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GlassCard(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .pressScale(onPress = onBack),
-                cornerRadius = 22,
+            GlassIconButton(
+                onClick = onBack,
+                contentDescription = stringResource(R.string.s5f4112),
             ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.s5f4112),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp),
+                )
             }
             Spacer(Modifier.weight(1f))
             Text(
@@ -475,9 +505,15 @@ private fun CategoryPicker(
     Box {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(percent = 50))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.055f))
+                .border(
+                    0.8.dp,
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                    RoundedCornerShape(percent = 50),
+                )
                 .clickable(onClick = { onExpandedChange(true) })
-                .padding(horizontal = 14.dp, vertical = 6.dp),
+                .padding(horizontal = 18.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -716,46 +752,18 @@ private fun SheetRow(
     }
 }
 
-// 地形切换胶囊：Hill / Ground
+// 地形切换：上坡 / 平地，与全局分段控件一致。
 @Composable
 private fun TerrainSwitch(terrain: String, onSelect: (String) -> Unit) {
-    val dark = LocalDarkTheme.current
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-            .padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        listOf("hill" to "Hill", "ground" to "Ground").forEach { (key, label) ->
-            val selected = terrain == key
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        when {
-                            selected && !dark -> MaterialTheme.colorScheme.surface
-                            selected -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                            else -> Color.Transparent
-                        },
-                    )
-                    .border(
-                        1.dp,
-                        if (selected && !dark) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f) else Color.Transparent,
-                        RoundedCornerShape(12.dp),
-                    )
-                    .clickable { onSelect(key) }
-                    .padding(horizontal = 18.dp, vertical = 7.dp),
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
+    SegmentedControl(
+        options = listOf(
+            SegmentedOption("hill", stringResource(R.string.focus_terrain_hill)),
+            SegmentedOption("ground", stringResource(R.string.focus_terrain_ground)),
+        ),
+        selected = terrain,
+        onSelect = onSelect,
+        modifier = Modifier.width(220.dp),
+    )
 }
 
 // 西西弗斯线条 + 石头（圆角正方形，一角触线）：hill 折线（∧）/ ground 平线；running 时石头沿坡持续滚动（30s 一轮，滚动角随位移）

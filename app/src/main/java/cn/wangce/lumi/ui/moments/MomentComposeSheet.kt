@@ -1,5 +1,7 @@
 package cn.wangce.lumi.ui.moments
 
+import android.annotation.SuppressLint
+
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -425,6 +427,7 @@ private fun RemovableTile(
 }
 
 // 相册 uri 缩略图（图片尚未入库，按 uri 子采样加载）
+@SuppressLint("ProduceStateDoesNotAssignValue")
 @Composable
 private fun UriImage(uri: Uri, imageStore: ImageStore, modifier: Modifier = Modifier) {
     val bitmap by produceState<Bitmap?>(initialValue = null, uri) {

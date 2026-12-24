@@ -2,10 +2,15 @@ package cn.wangce.lumi
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.res.Configuration
+import android.graphics.Color as AndroidColor
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.Animatable
@@ -37,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -46,6 +50,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -54,13 +59,7 @@ import cn.wangce.lumi.data.settings.ThemeStore
 import cn.wangce.lumi.navigation.LumiNavGraph
 import cn.wangce.lumi.navigation.Routes
 import cn.wangce.lumi.ui.components.BottomNavBar
-import androidx.core.view.WindowCompat
-import cn.wangce.lumi.ui.theme.DarkGradientBottom
-import cn.wangce.lumi.ui.theme.DarkGradientMid
-import cn.wangce.lumi.ui.theme.DarkGradientTop
-import cn.wangce.lumi.ui.theme.LightGradientBottom
-import cn.wangce.lumi.ui.theme.LightGradientMid
-import cn.wangce.lumi.ui.theme.LightGradientTop
+import cn.wangce.lumi.ui.components.LumiAmbientBackground
 import cn.wangce.lumi.ui.theme.LumiTheme
 import cn.wangce.lumi.ui.theme.ThemeMode
 import dagger.hilt.android.AndroidEntryPoint
@@ -68,7 +67,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-// 单 Activity：读取主题偏好 → LumiTheme → 天空渐变背景 + 导航 + 悬浮底部导航栏
+// 单 Activity：读取主题偏好 → LumiTheme → 氛围背景 + 导航 + 悬浮底栏
 // 语言：attachBaseContext 按偏好包一层 locale，切换语言后 recreate() 生效
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -87,11 +86,25 @@ class MainActivity : ComponentActivity() {
         return createConfigurationContext(config)
     }
 
+    override fun onPostResume() {
+        super.onPostResume()
+        // Activity recreate 后 WindowManager 可能在首帧重新应用默认 inset；
+        // 恢复后补一次配置，确保内容真正铺满到系统栏下方。
+        window.decorView.post {
+            if (!isFinishing && !isDestroyed) {
+                configureEdgeToEdge(this, themeStore.isDarkNow())
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // 在 setContent 之前按同步偏好确定系统栏明暗，避免首帧白条。
+        configureEdgeToEdge(this, themeStore.isDarkNow())
         setContent {
-            val themeMode by themeStore.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+            val themeMode by themeStore.themeMode.collectAsState(
+                initial = themeStore.currentThemeMode(),
+            )
             val fontBoost by themeStore.fontBoost.collectAsState(initial = 0)
             val fontScale by themeStore.fontScale.collectAsState(initial = 100)
             LumiTheme(themeMode = themeMode, fontBoost = fontBoost, fontScale = fontScale) {
@@ -100,12 +113,74 @@ class MainActivity : ComponentActivity() {
                     ThemeMode.DARK -> true
                     ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 }
-                // 开屏动画：图标缩放淡入 → 整体淡出（用户要求）
+                val view = LocalView.current
+                LaunchedEffect(darkTheme) {
+                    (view.context.findActivity() as? ComponentActivity)?.let { activity ->
+                        // Activity recreate（语言切换等）后重新声明一次 edge-to-edge，
+                        // 防止新窗口沿用默认的 decorFitsSystemWindows 状态而露出系统栏底色。
+                        configureEdgeToEdge(activity, darkTheme)
+                    }
+                }
+                // 开屏动画：图标缩放淡入 → 整体淡出
                 SplashOverlay(darkTheme = darkTheme) {
                     LumiRoot(darkTheme = darkTheme)
                 }
             }
         }
+    }
+
+}
+
+private fun configureEdgeToEdge(activity: ComponentActivity, dark: Boolean) {
+    val transparent = AndroidColor.TRANSPARENT
+    val style = if (dark) {
+        SystemBarStyle.dark(transparent)
+    } else {
+        SystemBarStyle.light(transparent, transparent)
+    }
+    activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    applySystemBarAppearance(activity, dark)
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+@Suppress("DEPRECATION")
+private fun applySystemBarAppearance(activity: ComponentActivity, dark: Boolean) {
+    val window = activity.window
+    val decorView = window.decorView
+    // 窗口底色跟随应用主题，覆盖 Activity 重建/转场瞬间可能露出的默认浅色底板。
+    window.setBackgroundDrawable(
+        ColorDrawable(if (dark) 0xFF101521.toInt() else 0xFFF5F7FB.toInt()),
+    )
+    WindowCompat.setDecorFitsSystemWindows(window, false)
+    // Android 15 对 target 35 的 Activity 启用强制 edge-to-edge；部分系统版本在
+    // recreate 后会恢复默认 fitInsets，因此这里再次显式清空窗口 fit 区域。
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        window.attributes = window.attributes.apply {
+            fitInsetsTypes = 0
+            fitInsetsSides = 0
+        }
+    }
+    window.statusBarColor = AndroidColor.TRANSPARENT
+    window.navigationBarColor = AndroidColor.TRANSPARENT
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        window.isStatusBarContrastEnforced = false
+        window.isNavigationBarContrastEnforced = false
+    }
+    @Suppress("DEPRECATION")
+    run {
+        decorView.systemUiVisibility = decorView.systemUiVisibility or
+            android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+    }
+    WindowCompat.getInsetsController(window, decorView).apply {
+        isAppearanceLightStatusBars = !dark
+        isAppearanceLightNavigationBars = !dark
     }
 }
 
@@ -116,36 +191,13 @@ fun LumiRoot(darkTheme: Boolean) {
     val currentRoute = backStackEntry?.destination?.route ?: Routes.TASKS
     val showBottomBar = Routes.topLevel.contains(currentRoute)
 
-    // 深色沉浸页路由（瞬间列表/详情）：仅当主题为深色时，状态栏图标保持浅色；
-    // 浅色主题下这些页也是浅底，图标需跟随为深色，否则白底上看不见。
-    val darkStatusRoutes = remember { setOf(Routes.MOMENTS, Routes.MOMENT_DETAIL) }
-    val view = LocalView.current
-    LaunchedEffect(currentRoute, darkTheme) {
-        val forceLightIcons = darkTheme && currentRoute in darkStatusRoutes
-        val window = (view.context as Activity).window
-        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars =
-            !forceLightIcons && !darkTheme
-    }
-
     // 导航图内容层：底部导航栏用它做 backdrop 磨砂模糊（每帧录制页面绘制）
     val navContentLayer = rememberGraphicsLayer()
     var navGraphSize by remember { mutableStateOf(IntSize.Zero) }
 
-    // 天空渐变全局背景：浅色雾蓝 / 深色深蓝夜空，玻璃卡片透出底色
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                if (darkTheme) {
-                    Brush.verticalGradient(listOf(DarkGradientTop, DarkGradientMid, DarkGradientBottom))
-                } else {
-                    Brush.verticalGradient(listOf(LightGradientTop, LightGradientMid, LightGradientBottom))
-                },
-            ),
-    ) {
-        // 页面导航
-        LumiNavGraph(
-            navController = navController,
+    // 氛围渐变与页面内容一起录制，底栏液态玻璃才能同时折射背景和页面内容。
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
             modifier = Modifier
                 .matchParentSize()
                 .onGloballyPositioned { navGraphSize = it.size }
@@ -153,9 +205,17 @@ fun LumiRoot(darkTheme: Boolean) {
                     navContentLayer.record(navGraphSize) { this@drawWithContent.drawContent() }
                     drawContent()
                 },
-        )
+        ) {
+            LumiAmbientBackground(
+                dark = darkTheme,
+                modifier = Modifier.matchParentSize(),
+            )
+            LumiNavGraph(
+                navController = navController,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
 
-        // 顶层页面显示悬浮胶囊导航栏（中间凸起新建钮）
         if (showBottomBar) {
             BottomNavBar(
                 currentRoute = currentRoute,
@@ -163,10 +223,9 @@ fun LumiRoot(darkTheme: Boolean) {
                 modifier = Modifier.align(Alignment.BottomCenter),
                 onNavigate = { route ->
                     when {
-                        // 已在该页：不响应
                         currentRoute == route -> Unit
-                        // 回首页：栈里可能有二级页（瞬间卡片/设置进入），直接弹回起始页最可靠
-                        route == Routes.TASKS -> navController.popBackStack(Routes.TASKS, false)
+                        route == Routes.TASKS ->
+                            navController.popBackStack(Routes.TASKS, false)
                         else -> navController.navigate(route) {
                             launchSingleTop = true
                             popUpTo(navController.graph.findStartDestination().id) {
@@ -176,8 +235,6 @@ fun LumiRoot(darkTheme: Boolean) {
                         }
                     }
                 },
-                // 中间黑色 Home 钮：任意页面一键回首页
-                onHomeClick = { navController.popBackStack(Routes.TASKS, false) },
             )
         }
     }

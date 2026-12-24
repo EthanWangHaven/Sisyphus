@@ -1,5 +1,7 @@
 package cn.wangce.lumi.ui.moments
 
+import android.annotation.SuppressLint
+
 import android.graphics.Bitmap
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
@@ -265,6 +267,7 @@ fun MomentDetailScreen(
 }
 
 // 单页可缩放图：双击 1x/2.5x 切换，双指捏合 1-4 倍
+@SuppressLint("ProduceStateDoesNotAssignValue")
 @Composable
 private fun ZoomableImage(path: String, imageStore: ImageStore) {
     val bitmap by produceState<Bitmap?>(initialValue = null, path) {

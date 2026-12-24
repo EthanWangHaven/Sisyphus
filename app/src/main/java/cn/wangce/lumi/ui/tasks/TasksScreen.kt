@@ -33,10 +33,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +59,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.wangce.lumi.R
 import cn.wangce.lumi.data.local.TodoEntity
+import cn.wangce.lumi.ui.components.AppFab
 import cn.wangce.lumi.ui.components.AppTextField
 import cn.wangce.lumi.ui.components.LumiDialog
 import cn.wangce.lumi.ui.components.LumiDialogButtons
@@ -67,7 +70,10 @@ import cn.wangce.lumi.ui.components.bottomNavSpace
 import cn.wangce.lumi.ui.components.pressScale
 import cn.wangce.lumi.ui.components.EmptyState
 import cn.wangce.lumi.ui.components.GlassCard
+import cn.wangce.lumi.ui.components.GlassIconButton
 import cn.wangce.lumi.ui.components.SwipeToDeleteRow
+import cn.wangce.lumi.ui.components.StaggeredEntrance
+import cn.wangce.lumi.ui.notes.AddTodoDialog
 import cn.wangce.lumi.ui.theme.AccentInk
 import cn.wangce.lumi.ui.theme.AccentPaper
 import cn.wangce.lumi.ui.theme.DurEnter
@@ -76,15 +82,9 @@ import cn.wangce.lumi.ui.theme.PagePadding
 import cn.wangce.lumi.ui.theme.SpaceS
 import cn.wangce.lumi.ui.theme.SpaceXS
 
-// 待办页（首页）
+// 今日（首页）：天气/周历/今日进度 + 今日待办，空态和 FAB 都可直接新建。
 @Composable
-fun TasksScreen(
-    onOpenExpects: () -> Unit = {},
-    onOpenMusic: () -> Unit = {},
-    onOpenHabits: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
-    viewModel: TasksViewModel = hiltViewModel(),
-) {
+fun TasksScreen(viewModel: TasksViewModel = hiltViewModel()) {
     val todos by viewModel.todos.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -97,68 +97,94 @@ fun TasksScreen(
     var pendingDelete by remember { mutableStateOf<TodoEntity?>(null) }
     var searchOpen by remember { mutableStateOf(false) }
     var showGreetingEditor by remember { mutableStateOf(false) }
+    var showAddTodo by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .padding(horizontal = PagePadding),
-    ) {
-        Spacer(Modifier.height(SpaceXS))
-        WelcomeHeader(
-            searchOpen = searchOpen,
-            onToggleSearch = { searchOpen = !searchOpen },
-            onOpenSettings = onOpenSettings,
-        )
-        Spacer(Modifier.height(SpaceS))
-        AnimatedVisibility(
-            visible = searchOpen,
-            enter = expandVertically(tween(DurEnter)) + fadeIn(tween(DurEnter)),
-            exit = shrinkVertically(tween(DurEnter)) + fadeOut(tween(DurEnter)),
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(horizontal = PagePadding),
         ) {
-            SearchField(query = query, onQueryChange = viewModel::setQuery)
-        }
-        Spacer(Modifier.height(SpaceS))
-        WeekBar()
-        Spacer(Modifier.height(SpaceXS))
-        ProgressWeatherCard(
-            pending = stats.first,
-            done = stats.second,
-            weather = weather,
-            greeting = greeting ?: DEFAULT_GREETING,
-            onEditGreeting = { showGreetingEditor = true },
-        )
-        Spacer(Modifier.height(SpaceS))
-        QuickEntriesRow(
-            onOpenExpects = onOpenExpects,
-            onOpenMusic = onOpenMusic,
-            onOpenHabits = onOpenHabits,
-        )
-        Spacer(Modifier.height(SpaceS))
-
-        if (todos.isEmpty()) {
-            EmptyState(
-                title = stringResource(R.string.s48b826),
-                description = stringResource(R.string.s48c14f),
-                modifier = Modifier.weight(1f),
-                icon = Icons.Outlined.TaskAlt,
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+            Spacer(Modifier.height(SpaceXS))
+            StaggeredEntrance(index = 0, modifier = Modifier.fillMaxWidth()) {
+                WelcomeHeader(
+                    searchOpen = searchOpen,
+                    onToggleSearch = { searchOpen = !searchOpen },
+                )
+            }
+            Spacer(Modifier.height(SpaceS))
+            AnimatedVisibility(
+                visible = searchOpen,
+                enter = expandVertically(tween(DurEnter)) + fadeIn(tween(DurEnter)),
+                exit = shrinkVertically(tween(DurEnter)) + fadeOut(tween(DurEnter)),
             ) {
-                items(todos, key = { it.id }) { todo ->
-                    SwipeToDeleteRow(onDelete = { viewModel.deleteTodo(todo.id) }) {
-                        TodoRow(
-                            todo = todo,
-                            onToggle = { viewModel.toggleTodo(todo) },
-                            onEdit = { editing = todo },
-                            onRequestDelete = { pendingDelete = todo },
-                        )
+                SearchField(query = query, onQueryChange = viewModel::setQuery)
+            }
+            if (searchOpen) Spacer(Modifier.height(SpaceS))
+            StaggeredEntrance(index = 1, modifier = Modifier.fillMaxWidth()) {
+                WeekBar()
+            }
+            Spacer(Modifier.height(SpaceXS))
+            StaggeredEntrance(index = 2, modifier = Modifier.fillMaxWidth()) {
+                ProgressWeatherCard(
+                    pending = stats.first,
+                    done = stats.second,
+                    weather = weather,
+                    greeting = greeting ?: DEFAULT_GREETING,
+                    onEditGreeting = { showGreetingEditor = true },
+                )
+            }
+            Spacer(Modifier.height(SpaceS))
+
+            StaggeredEntrance(
+                index = 4,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
+                if (todos.isEmpty()) {
+                    EmptyState(
+                        title = stringResource(R.string.s48b826),
+                        description = stringResource(R.string.s48c14f),
+                        modifier = Modifier.fillMaxSize(),
+                        icon = Icons.Outlined.TaskAlt,
+                        actionLabel = stringResource(R.string.todo_add_cta),
+                        onAction = { showAddTodo = true },
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(todos, key = { it.id }) { todo ->
+                            SwipeToDeleteRow(onDelete = { viewModel.deleteTodo(todo.id) }) {
+                                TodoRow(
+                                    todo = todo,
+                                    onToggle = { viewModel.toggleTodo(todo) },
+                                    onEdit = { editing = todo },
+                                    onRequestDelete = { pendingDelete = todo },
+                                )
+                            }
+                        }
+                        item { Spacer(Modifier.height(bottomNavSpace())) }
                     }
                 }
-                item { Spacer(Modifier.height(bottomNavSpace())) }
+            }
+        }
+
+        if (todos.isNotEmpty()) {
+            AppFab(
+                onClick = { showAddTodo = true },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 20.dp, bottom = bottomNavSpace()),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = stringResource(R.string.add_todo_title),
+                    tint = LocalContentColor.current,
+                )
             }
         }
     }
@@ -185,6 +211,16 @@ fun TasksScreen(
         )
     }
 
+    if (showAddTodo) {
+        AddTodoDialog(
+            onAdd = { title ->
+                viewModel.addTodo(title)
+                showAddTodo = false
+            },
+            onDismiss = { showAddTodo = false },
+        )
+    }
+
     if (showGreetingEditor) {
         GreetingDialog(
             current = greeting,
@@ -197,15 +233,16 @@ fun TasksScreen(
     }
 }
 
-// 顶部工具栏：左侧品牌字标 + 右侧搜索/设置圆钮（问候语已移入 hero 卡）
+// 顶部工具栏：左侧品牌字标 + 右侧搜索圆钮（设置收进首页快捷入口）
 @Composable
 private fun WelcomeHeader(
     searchOpen: Boolean,
     onToggleSearch: () -> Unit,
-    onOpenSettings: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        // 品牌字标：左上角锚点，避免整行右偏留白
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.titleLarge,
@@ -213,45 +250,20 @@ private fun WelcomeHeader(
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.weight(1f))
-        // 搜索开关（右上角，设置入口右侧为全 App 唯一设置）
-        // 注意：边框由 GlassCard 自带，此处不可再叠 .border()，否则会同时出现「圆 + 圆角方」两圈框
-        GlassCard(
-            modifier = Modifier
-                .size(44.dp)
-                .pressScale(onPress = onToggleSearch),
-            shape = CircleShape,
-            elevation = 0,
+        GlassIconButton(
+            onClick = onToggleSearch,
+            contentDescription = if (searchOpen) {
+                stringResource(R.string.s3f5a2b)
+            } else {
+                stringResource(R.string.s5b27c9)
+            },
         ) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Outlined.Search,
-                    contentDescription = if (searchOpen) {
-                        stringResource(R.string.s3f5a2b)
-                    } else {
-                        stringResource(R.string.s5b27c9)
-                    },
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-        Spacer(Modifier.width(SpaceXS))
-        // 设置入口（全 App 唯一，首页右上角最右）
-        GlassCard(
-            modifier = Modifier
-                .size(44.dp)
-                .pressScale(onPress = onOpenSettings),
-            shape = CircleShape,
-            elevation = 0,
-        ) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Outlined.Settings,
-                    contentDescription = stringResource(R.string.se366cc),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            Icon(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }

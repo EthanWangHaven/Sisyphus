@@ -81,6 +81,7 @@ import cn.wangce.lumi.ui.components.AppTextField
 import cn.wangce.lumi.ui.components.DangerButton
 import cn.wangce.lumi.ui.components.EmptyState
 import cn.wangce.lumi.ui.components.GlassCard
+import cn.wangce.lumi.ui.components.GlassIconButton
 import cn.wangce.lumi.ui.components.LumiDialog
 import cn.wangce.lumi.ui.components.LumiDialogButtons
 import cn.wangce.lumi.ui.components.PrimaryPillButton
@@ -183,31 +184,36 @@ fun ExpectScreen(onBack: (() -> Unit)? = null, viewModel: ExpectsViewModel = hil
                 },
             ),
     ) {
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             if (onBack != null) {
-                IconButton(onClick = onBack) {
+                GlassIconButton(onClick = onBack, contentDescription = stringResource(R.string.s5f4112)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(10.dp))
             }
-            Text(
-                text = stringResource(R.string.sx_entry),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.sx_entry),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.sx_exp_sub),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = stringResource(R.string.sx_exp_sub),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         Spacer(Modifier.height(14.dp))
 
         // 分类 chips（全部/节日/生活/工作/学习）
@@ -258,6 +264,11 @@ fun ExpectScreen(onBack: (() -> Unit)? = null, viewModel: ExpectsViewModel = hil
                     description = stringResource(R.string.sx_exp_empty_d),
                     modifier = Modifier.fillMaxSize(),
                     icon = Icons.Outlined.Celebration,
+                    actionLabel = stringResource(R.string.sx_add),
+                    onAction = {
+                        editorFor = null
+                        editorOpen = true
+                    },
                 )
             } else {
                 LazyVerticalGrid(
@@ -265,7 +276,7 @@ fun ExpectScreen(onBack: (() -> Unit)? = null, viewModel: ExpectsViewModel = hil
                     modifier = Modifier.fillMaxSize(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = bottomNavSpace() + 72.dp),
+                    contentPadding = PaddingValues(bottom = if (onBack != null) 96.dp else bottomNavSpace() + 72.dp),
                 ) {
                     items(visible, key = { it.id }) { item ->
                         ExpectCard(item = item, today = today, onClick = { detail = item })

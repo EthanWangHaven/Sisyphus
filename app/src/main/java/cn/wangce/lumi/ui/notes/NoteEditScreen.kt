@@ -1,5 +1,7 @@
 package cn.wangce.lumi.ui.notes
 
+import android.annotation.SuppressLint
+
 // 备忘录编辑二级页：停止输入 1 秒自动保存；返回/完成前强制保存
 // 支持分类标签（自定义输入 + 已有标签点选）与图片（最多 9 张，选图后自动保存入库）
 
@@ -437,6 +439,7 @@ private fun NoteRemovableTile(
 }
 
 // 相册 uri 缩略图（图片尚未入库，按 uri 子采样加载）
+@SuppressLint("ProduceStateDoesNotAssignValue")
 @Composable
 private fun NoteUriImage(uri: Uri, imageStore: ImageStore, modifier: Modifier = Modifier) {
     val bitmap by produceState<Bitmap?>(initialValue = null, uri) {

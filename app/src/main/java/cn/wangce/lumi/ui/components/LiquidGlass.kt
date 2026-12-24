@@ -161,11 +161,13 @@ fun LiquidGlassSurface(
                 } else {
                     null
                 }
-                val refractFx = shader?.let {
-                    RenderEffect.createRuntimeShaderEffect(it, "backdrop")
+                val refractFx = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null) {
+                    RenderEffect.createRuntimeShaderEffect(shader, "backdrop")
+                } else {
+                    null
                 }
                 when {
-                    blurFx != null && refractFx != null ->
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurFx != null && refractFx != null ->
                         RenderEffect.createChainEffect(refractFx, blurFx)
                     refractFx != null -> refractFx
                     else -> blurFx
@@ -192,7 +194,7 @@ fun LiquidGlassSurface(
                         drawLayer(source)
                     }
                 }
-                if (shader != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null) {
                     runCatching {
                         shader.setFloatUniform("uSize", size.width, size.height)
                         shader.setFloatUniform("uRadius", cornerRadius.toPx())

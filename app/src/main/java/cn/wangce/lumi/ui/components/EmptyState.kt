@@ -1,5 +1,8 @@
 package cn.wangce.lumi.ui.components
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -18,8 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,27 +36,24 @@ import cn.wangce.lumi.ui.theme.LocalAuxText
 import cn.wangce.lumi.ui.theme.LocalDarkTheme
 import cn.wangce.lumi.ui.theme.SpaceL
 
-// 列表空状态：图标圆底 + 标题 + 说明三层级（state-coverage.md 空态规范）
-// 图标可选传入，不传时保持轻量两行文案
-//
-// 留白纪律（iOS 空态）：内容不收在屏幕正中，而是「向上收」——
-// 顶部固定留白（SpaceL），块内图标→标题 20、标题→说明 8（近标题、远副标题的
-// 反向收束）。调用方给 weight(1f) 时内容自然落在上半区，底部留出更大呼吸区。
+// 列表空状态：图标圆底 + 标题 + 说明 + 可选主操作。
+// 空态向上收，底部留呼吸区；有操作时直接把用户带到新建流程，不再依赖“点右上角/右下角”。
 @Composable
 fun EmptyState(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
     val dark = LocalDarkTheme.current
     val aux = LocalAuxText.current
-    // 空态柔和渐入：淡入 + 轻微上浮（只有 transform/opacity，符合动效纪律）
     var appeared by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { appeared = true }
     val progress by animateFloatAsState(
         targetValue = if (appeared) 1f else 0f,
-        animationSpec = tween(DurEnter),
+        animationSpec = tween(DurEnter, easing = FastOutSlowInEasing),
         label = "emptyEnter",
     )
     Column(
@@ -62,13 +61,15 @@ fun EmptyState(
             .fillMaxWidth()
             .graphicsLayer {
                 alpha = progress
-                translationY = (1f - progress) * 12f
+                translationY = (1f - progress) * 14f
+                val s = 0.985f + 0.015f * progress
+                scaleX = s
+                scaleY = s
             }
-            .padding(top = SpaceL),
+            .padding(top = SpaceL, start = 12.dp, end = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (icon != null) {
-            // 墨/纸中性圆底 + 同色图标：空态是列表唯一视觉锚点，但同样遵守单强调色纪律
             Box(
                 modifier = Modifier
                     .size(56.dp)
@@ -100,5 +101,14 @@ fun EmptyState(
             color = aux.secondary,
             textAlign = TextAlign.Center,
         )
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.height(20.dp))
+            PrimaryPillButton(
+                text = actionLabel,
+                onClick = onAction,
+                modifier = Modifier.widthIn(min = 156.dp),
+                height = 46.dp,
+            )
+        }
     }
 }

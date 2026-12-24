@@ -2,9 +2,11 @@ package cn.wangce.lumi.ui.settings
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,9 +15,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DarkMode
@@ -30,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.wangce.lumi.R
 import cn.wangce.lumi.data.settings.AppLanguage
 import cn.wangce.lumi.ui.components.GlassCard
+import cn.wangce.lumi.ui.components.GlassIconButton
 import cn.wangce.lumi.ui.components.SegmentedControl
 import cn.wangce.lumi.ui.components.SegmentedOption
 import cn.wangce.lumi.ui.components.bottomNavSpace
@@ -47,7 +54,10 @@ import cn.wangce.lumi.ui.theme.ThemeMode
 // 设置页：外观/字体粗细/字体大小/语言分段选择器 + 作者入口 + 关于
 // 切换语言后 recreate() 重建 Activity，attachBaseContext 用新 locale 重建资源
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onBack: (() -> Unit)? = null,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     val fontBoost by viewModel.fontBoost.collectAsStateWithLifecycle()
@@ -60,25 +70,49 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp),
     ) {
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.se366cc),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onBack != null) {
+                GlassIconButton(onClick = onBack, contentDescription = stringResource(R.string.s5f4112)) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+            }
+            Column {
+                Text(
+                    text = stringResource(R.string.se366cc),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.settings_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(22.dp))
 
         // 外观：分段选择器（跟随系统/浅色/深色）
         SettingGroup(label = stringResource(R.string.safcde2)) {
             SegmentedControl(
                 options = listOf(
-                    SegmentedOption(ThemeMode.SYSTEM, stringResource(R.string.s71bbc7), Icons.Filled.BrightnessAuto),
-                    SegmentedOption(ThemeMode.LIGHT, stringResource(R.string.s8755e9), Icons.Filled.LightMode),
-                    SegmentedOption(ThemeMode.DARK, stringResource(R.string.s18d148), Icons.Filled.DarkMode),
+                    SegmentedOption(ThemeMode.SYSTEM, stringResource(R.string.auto_short), Icons.Filled.BrightnessAuto),
+                    SegmentedOption(ThemeMode.LIGHT, stringResource(R.string.light_short), Icons.Filled.LightMode),
+                    SegmentedOption(ThemeMode.DARK, stringResource(R.string.dark_short), Icons.Filled.DarkMode),
                 ),
                 selected = themeMode,
                 onSelect = viewModel::setThemeMode,
@@ -115,14 +149,16 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
         SettingGroup(label = stringResource(R.string.language)) {
             SegmentedControl(
                 options = listOf(
-                    SegmentedOption(AppLanguage.SYSTEM, stringResource(R.string.s71bbc7)),
+                    SegmentedOption(AppLanguage.SYSTEM, stringResource(R.string.system_short)),
                     SegmentedOption(AppLanguage.ZH, "中文"),
                     SegmentedOption(AppLanguage.EN, "English"),
                 ),
                 selected = language,
                 onSelect = {
                     viewModel.setLanguage(it)
-                    activity?.recreate()
+                    // 等本次点击/分段动画提交后再重建，避免在输入事件分发中触发
+                    // Activity relaunch 导致新窗口恢复系统 inset。
+                    activity?.window?.decorView?.postDelayed({ activity?.recreate() }, 120L)
                 },
             )
         }
@@ -142,12 +178,20 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                     .padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Person,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Person,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -214,19 +258,19 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             }
         }
 
-        Spacer(Modifier.height(bottomNavSpace()))
+        Spacer(Modifier.height(32.dp))
     }
 }
 
 // 分组标题：轻量灰字，卡片外左对齐
 @Composable
-private fun SectionLabel(text: String) {
+private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
+        modifier = modifier.padding(start = 4.dp, bottom = 10.dp),
     )
 }
 
@@ -234,10 +278,18 @@ private fun SectionLabel(text: String) {
 @Composable
 private fun SettingGroup(label: String, content: @Composable () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        SectionLabel(text = label)
-        content()
+        SectionLabel(text = label, modifier = Modifier.padding(start = 16.dp))
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            cornerRadius = 16,
+            elevation = 1,
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+                content()
+            }
+        }
     }
-    Spacer(Modifier.height(28.dp))
+    Spacer(Modifier.height(22.dp))
 }
 
 // 从 PackageManager 读取 versionName，读不到时兜底

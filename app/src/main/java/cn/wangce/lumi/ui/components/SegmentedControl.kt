@@ -1,7 +1,8 @@
 package cn.wangce.lumi.ui.components
 
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,8 +33,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import cn.wangce.lumi.ui.theme.DurState
 import cn.wangce.lumi.ui.theme.LocalDarkTheme
 import cn.wangce.lumi.ui.theme.ShadowDark
 import cn.wangce.lumi.ui.theme.ShadowLight
@@ -46,13 +47,14 @@ data class SegmentedOption<T>(
 
 // 分段选择器：少量选项横向切换（iOS 风格滑动指示器）
 // 容器凹陷底（onSurface 6% 深浅自适应），选中段 surface 浮起 + 暖阴影 + 细描边；
-// 指示器滑动 tween(DurState)；选中文字 SemiBold/onSurface，未选中 Medium/onSurfaceVariant
+// 指示器用克制的弹簧滑动（0.86 阻尼，不回弹过头）；选中文字 SemiBold/onSurface，未选中 Medium/onSurfaceVariant
 @Composable
 fun <T> SegmentedControl(
     options: List<SegmentedOption<T>>,
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    height: Dp = 48.dp,
 ) {
     val dark = LocalDarkTheme.current
     val shadowColor = if (dark) ShadowDark else ShadowLight
@@ -60,7 +62,7 @@ fun <T> SegmentedControl(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(height)
             .clip(segShape)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
             .padding(4.dp),
@@ -69,7 +71,7 @@ fun <T> SegmentedControl(
         val index = options.indexOfFirst { it.value == selected }.coerceAtLeast(0)
         val indicatorX by animateDpAsState(
             targetValue = segWidth * index,
-            animationSpec = tween(DurState),
+            animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
             label = "segmentIndicator",
         )
         // 滑动浮起指示器
@@ -103,7 +105,7 @@ fun <T> SegmentedControl(
                             imageVector = it,
                             contentDescription = null,
                             tint = if (active) {
-                                MaterialTheme.colorScheme.onSurface
+                                MaterialTheme.colorScheme.tertiary
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
@@ -116,7 +118,7 @@ fun <T> SegmentedControl(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                         color = if (active) {
-                            MaterialTheme.colorScheme.onSurface
+                            MaterialTheme.colorScheme.tertiary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },

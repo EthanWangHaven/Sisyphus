@@ -1,5 +1,7 @@
 package cn.wangce.lumi.ui.moments
 
+import android.annotation.SuppressLint
+
 import android.graphics.Bitmap
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -85,6 +87,7 @@ private val MomentsBgDark = Color(0xFF111111)
 @Composable
 fun MomentsScreen(
     onOpenDetail: (Long, Int) -> Unit,
+    embedded: Boolean = false,
     viewModel: MomentsViewModel = hiltViewModel(),
 ) {
     val moments by viewModel.moments.collectAsStateWithLifecycle()
@@ -121,32 +124,34 @@ fun MomentsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            // 浅色模式不铺底色，让根层天空渐变透上来（与其他浅色页一致）；深色模式才铺沉浸黑
-            .then(if (dark) Modifier.background(MomentsBgDark) else Modifier)
-            .statusBarsPadding(),
+            // 独立页面铺沉浸深色；嵌入「记录」页时交给外层统一背景。
+            .then(if (dark && !embedded) Modifier.background(MomentsBgDark) else Modifier)
+            .then(if (embedded) Modifier else Modifier.statusBarsPadding()),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp),
+                .then(if (embedded) Modifier else Modifier.padding(horizontal = 20.dp)),
         ) {
-            Spacer(Modifier.height(14.dp))
-            // 页头：大标题 + 计数副标（一页一重心，标题即最大字）
-            Text(
-                text = stringResource(R.string.s8e5e86),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = fg,
-            )
-            Spacer(Modifier.height(14.dp))
-            // 细分隔线：页头与列表之间的呼吸
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(fg.copy(alpha = 0.08f)),
-            )
-            Spacer(Modifier.height(6.dp))
+            if (!embedded) {
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = stringResource(R.string.s8e5e86),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = fg,
+                )
+                Spacer(Modifier.height(14.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(fg.copy(alpha = 0.08f)),
+                )
+                Spacer(Modifier.height(6.dp))
+            } else {
+                Spacer(Modifier.height(2.dp))
+            }
 
             if (moments.isEmpty()) {
                 // 空态走全局组件：颜色跟随主题（浅色墨字/深色白字），留白纪律与渐入统一
@@ -155,6 +160,11 @@ fun MomentsScreen(
                     description = stringResource(R.string.s33930e),
                     icon = Icons.Outlined.PhotoLibrary,
                     modifier = Modifier.weight(1f),
+                    actionLabel = stringResource(R.string.moment_capture_cta),
+                    onAction = {
+                        editing = null
+                        showCompose = true
+                    },
                 )
             } else {
                 // 时间线列表：新的在前，每行 = 日期列 + 缩略图 + 标题/碎碎念
@@ -207,7 +217,7 @@ fun MomentsScreen(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 // Snackbar 出现时上移避让，防止遮住「撤销」按钮
-                .padding(end = 20.dp, bottom = bottomNavSpace()),
+                .padding(end = if (embedded) 0.dp else 20.dp, bottom = bottomNavSpace()),
         ) {
             Icon(
                 imageVector = Icons.Filled.Add,
@@ -386,6 +396,7 @@ private fun MomentRow(
 }
 
 // 本地图片：子采样异步解码 + 圆角裁剪，可选点击
+@SuppressLint("ProduceStateDoesNotAssignValue")
 @Composable
 internal fun PathImage(
     path: String,

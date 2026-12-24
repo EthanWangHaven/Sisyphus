@@ -30,7 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -69,17 +71,22 @@ fun PrimaryPillButton(
     loading: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    val dark = LocalDarkTheme.current
     val interaction = remember { MutableInteractionSource() }
-    val bg = if (dark) AccentPaper else AccentInk
-    val fg = if (dark) AccentInk else Color.White
+    val accent = MaterialTheme.colorScheme.tertiary
+    val fg = Color.White
+    val pillShape = RoundedCornerShape(50)
+    val brush = if (enabled) {
+        Brush.horizontalGradient(listOf(accent, accent.copy(alpha = 0.82f)))
+    } else {
+        SolidColor(accent.copy(alpha = 0.38f))
+    }
     Box(
         modifier = modifier
             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
             .heightIn(min = height)
             .scaleOnPress(interaction, pressedScale = if (enabled && !loading) 0.96f else 1f)
-            .clip(RoundedCornerShape(50))
-            .background(if (enabled) bg else bg.copy(alpha = 0.4f))
+            .clip(pillShape)
+            .background(brush = brush, shape = pillShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -296,19 +303,18 @@ fun AppFab(
     darkSurface: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val dark = LocalDarkTheme.current || darkSurface
     val interaction = remember { MutableInteractionSource() }
-    val bg = if (dark) AccentPaper else AccentInk
-    val fg = if (dark) AccentInk else Color.White
-    // 深色页 / 深色主题：阴影用 ShadowDark，否则黑投影贴在深底上完全不可见（FAB 会「画上去」不浮起）
-    val shadowColor = if (LocalDarkTheme.current || darkSurface) ShadowDark else ShadowLight
+    val accent = MaterialTheme.colorScheme.tertiary
+    val fg = Color.White
+    val fabBrush = Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.78f)))
+    val shadowColor = accent.copy(alpha = if (LocalDarkTheme.current || darkSurface) 0.32f else 0.28f)
     Box(
         modifier = modifier
             .size(size)
             .scaleOnPress(interaction)
-            .shadow(10.dp, CircleShape, ambientColor = shadowColor, spotColor = shadowColor)
+            .shadow(12.dp, CircleShape, ambientColor = shadowColor, spotColor = shadowColor)
             .clip(CircleShape)
-            .background(bg)
+            .background(brush = fabBrush, shape = CircleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,

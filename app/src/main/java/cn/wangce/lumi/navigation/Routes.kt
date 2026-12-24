@@ -1,8 +1,11 @@
 package cn.wangce.lumi.navigation
 
-// 路由：底部五 Tab（待办/备忘录/专注/期待/锻炼）+ 二级页（备忘录编辑/治愈音乐/习惯打卡）
+// 路由：五个一级分区（今日/记录/专注/健康/更多）+ 二级页（编辑/详情/音乐/期待/设置/互动页）
 object Routes {
     const val TASKS = "tasks"
+    const val JOURNAL = "journal"
+    const val HEALTH = "health"
+    const val MORE = "more"
     const val NOTES = "notes"
     const val FOCUS = "focus"
     const val MOMENTS = "moments"
@@ -25,5 +28,5 @@ object Routes {
 
     fun momentDetail(momentId: Long, index: Int): String = "moment_detail?momentId=$momentId&index=$index"
 
-    val topLevel = listOf(TASKS, NOTES, FOCUS, EXPECTS, MOMENTS, SETTINGS, WORKOUT)
+    val topLevel = listOf(TASKS, JOURNAL, FOCUS, HEALTH, MORE)
 }

@@ -155,7 +155,8 @@ fun MusicScreen(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { }
-    LaunchedEffect(Unit) {
+    // 不进入页面就弹权限；用户第一次真正播放时再请求通知权限，更符合 iOS 的上下文授权习惯。
+    val ensureNotificationPermission = {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -219,12 +220,13 @@ fun MusicScreen(
                 } else {
                     Text(
                         text = stringResource(R.string.music_sync),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
                             .clickable { viewModel.syncPlaylist() }
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                            .padding(horizontal = 14.dp, vertical = 9.dp),
                     )
                 }
             }
@@ -273,7 +275,7 @@ fun MusicScreen(
             ) {
                 PrimaryPillButton(
                     text = if (state.isPlaying) stringResource(R.string.s8d63ef) else stringResource(R.string.sb85270),
-                    onClick = { viewModel.togglePlayPause() },
+                    onClick = { ensureNotificationPermission(); viewModel.togglePlayPause() },
                     loading = state.isBuffering,
                     leading = {
                         Icon(
@@ -386,7 +388,7 @@ fun MusicScreen(
                             if (isCurrent) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
                             else Color.Transparent,
                         )
-                        .clickable { viewModel.play(playIndex) }
+                        .clickable { ensureNotificationPermission(); viewModel.play(playIndex) }
                         .padding(horizontal = 8.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -435,7 +437,7 @@ fun MusicScreen(
             }
 
             // 给迷你播放条留出空间
-            Spacer(Modifier.height(104.dp))
+            Spacer(Modifier.height(132.dp))
         }
 
         // ── 底部迷你播放条 ─────────────────────────────────────────
@@ -513,7 +515,7 @@ fun MusicScreen(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                        ) { viewModel.togglePlayPause() },
+                        ) { ensureNotificationPermission(); viewModel.togglePlayPause() },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (state.isBuffering) {
@@ -562,7 +564,7 @@ fun MusicScreen(
                 accent = accentFor(state.currentIndex),
                 onClose = { showPlayer = false },
                 onFetchCover = viewModel::fetchCover,
-                onToggle = viewModel::togglePlayPause,
+                onToggle = { ensureNotificationPermission(); viewModel.togglePlayPause() },
                 onPrev = viewModel::prev,
                 onNext = viewModel::next,
                 onSeek = viewModel::seekTo,

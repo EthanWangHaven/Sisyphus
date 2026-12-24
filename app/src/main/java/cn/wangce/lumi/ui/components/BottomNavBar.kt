@@ -1,12 +1,11 @@
 package cn.wangce.lumi.ui.components
 
-import android.os.Build
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,27 +13,26 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.AvTimer
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,11 +42,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cn.wangce.lumi.R
 import cn.wangce.lumi.navigation.Routes
-import cn.wangce.lumi.ui.theme.AccentInk
 import cn.wangce.lumi.ui.theme.DurState
 import cn.wangce.lumi.ui.theme.LiquidGlassRimDark
 import cn.wangce.lumi.ui.theme.LiquidGlassRimLight
@@ -58,10 +56,10 @@ import cn.wangce.lumi.ui.theme.LocalDarkTheme
 import cn.wangce.lumi.ui.theme.ShadowDark
 import cn.wangce.lumi.ui.theme.ShadowLight
 
-// 底部导航预留空间（导航条本体 56dp + 悬浮留白 12dp + 系统手势条，避免内容被遮挡）
+// 底部悬浮玻璃栏预留空间：本体 68dp + 底部留白 10dp + 系统手势条。
 @Composable
 fun bottomNavSpace(): Dp =
-    96.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    106.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
 data class NavItem(
     @StringRes val labelRes: Int,
@@ -69,174 +67,127 @@ data class NavItem(
     val icon: ImageVector,
 )
 
-// 底部导航五 Tab（备忘录/专注 | Home | 瞬间/锻炼）：2 + 1 + 2 对称，设置入口只保留首页右上角
-private val leftNavItems = listOf(
-    NavItem(labelRes = R.string.s7e66eb, route = Routes.NOTES, icon = Icons.Outlined.EditNote),
-    NavItem(labelRes = R.string.se217c5, route = Routes.FOCUS, icon = Icons.Outlined.AvTimer),
+// 五个一级分区，按“今天 → 内容 → 深度工作 → 身心状态 → 其他”组织：
+// 今日 / 记录（笔记+瞬间）/ 专注 / 健康（运动+习惯）/ 更多（音乐+期待+设置）。
+private val navItems = listOf(
+    NavItem(R.string.nav_today, Routes.TASKS, Icons.Outlined.Home),
+    NavItem(R.string.nav_journal, Routes.JOURNAL, Icons.Outlined.AutoStories),
+    NavItem(R.string.se217c5, Routes.FOCUS, Icons.Outlined.AvTimer),
+    NavItem(R.string.nav_health, Routes.HEALTH, Icons.Outlined.MonitorHeart),
+    NavItem(R.string.nav_more, Routes.MORE, Icons.Outlined.GridView),
 )
 
-private val rightNavItems = listOf(
-    NavItem(labelRes = R.string.s49e233, route = Routes.MOMENTS, icon = Icons.Outlined.PhotoLibrary),
-    NavItem(labelRes = R.string.s37b6de, route = Routes.WORKOUT, icon = DumbbellIcon),
-)
-
-// 分体式导航（对标黑白极简参考）：
-// 左右两个半圆弧液态玻璃段（背板高斯模糊 + 边缘折射 + 镜面描边）+ 中间独立墨黑实底圆钮
-// 选中态 = 墨色图标 + 墨色小圆点（黑即强调，全 App 底栏不出现彩色）；按压 0.98 spring 反馈
-// 玻璃色调只跟随 App 主题：黑底页（瞬间/详情）不再强制切深色玻璃，
-// 否则浅色模式下点进黑底页时底栏会整块变黑（视觉上像底栏消失）
+/**
+ * 一体化液态玻璃底栏：
+ * - 整条胶囊使用页面内容层做真实的模糊 + 边缘折射，不再拆分左右两段
+ * - 每项带图标和文字，选中项有柔和胶囊底，功能入口一眼可辨
+ * - 选中态切换轻快，按压即时收敛，回弹克制
+ */
 @Composable
 fun BottomNavBar(
     currentRoute: String,
     contentLayer: GraphicsLayer? = null,
     modifier: Modifier = Modifier,
     onNavigate: (String) -> Unit,
-    onHomeClick: () -> Unit,
 ) {
-    val darkSurface = LocalDarkTheme.current
-    val arcShape = RoundedCornerShape(28.dp) // 高 56dp → 28dp 即半圆弧端
-    val arcShadow = if (darkSurface) ShadowDark else ShadowLight
-    // 液态玻璃：低透明度色调让背板折射透出，高光边取左上亮/右下暗的斜向渐变
-    val arcTint = if (darkSurface) LiquidGlassTintDark else LiquidGlassTintLight
-    val arcRim = if (darkSurface) LiquidGlassRimDark else LiquidGlassRimLight
-    // 选中态墨色：浅色玻璃上用墨黑，深色玻璃上用纸白（黑即强调，不用彩色 accent）
-    val activeTint = if (darkSurface) Color(0xFFFFFFFF) else AccentInk
-    val idleTint = if (darkSurface) Color(0x8AFFFFFF) else MaterialTheme.colorScheme.onSurfaceVariant
+    val dark = LocalDarkTheme.current
+    val capsule = RoundedCornerShape(34.dp)
+    val shadowColor = if (dark) ShadowDark else ShadowLight
+    val tint = if (dark) LiquidGlassTintDark else LiquidGlassTintLight
+    val rim = if (dark) LiquidGlassRimDark else LiquidGlassRimLight
 
-    Row(
+    LiquidGlassSurface(
         modifier = modifier
             .navigationBarsPadding()
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, bottom = 12.dp)
-            .height(56.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+            .height(68.dp)
+            .shadow(7.dp, capsule, ambientColor = shadowColor, spotColor = shadowColor),
+        backdrop = contentLayer,
+        cornerRadius = 34.dp,
+        blur = 22f,
+        refraction = 10.dp,
+        chromatic = 0.055f,
+        tint = tint,
+        rimTint = rim,
     ) {
-        // 左半圆弧（备忘录/专注）：液态玻璃（背板模糊 + 边缘折射）
-        LiquidGlassSurface(
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .height(56.dp)
-                .shadow(6.dp, arcShape, ambientColor = arcShadow, spotColor = arcShadow),
-            backdrop = contentLayer,
-            cornerRadius = 28.dp,
-            blur = 20f,
-            refraction = 8.dp,
-            chromatic = 0.04f,
-            tint = arcTint,
-            rimTint = arcRim,
+                .fillMaxSize()
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                leftNavItems.forEach { item ->
-                    NavIcon(
-                        item = item,
-                        isActive = currentRoute == item.route,
-                        activeTint = activeTint,
-                        idleTint = idleTint,
-                        onClick = { onNavigate(item.route) },
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        // 中间独立黑圆钮：Home
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .shadow(6.dp, CircleShape, ambientColor = arcShadow, spotColor = arcShadow)
-                .clip(CircleShape)
-                .background(if (darkSurface) Color(0xFFF5F5F5) else AccentInk)
-                .pressScale(onPress = onHomeClick, pressedScale = 0.96f),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Home,
-                contentDescription = stringResource(R.string.s1a183a),
-                tint = if (darkSurface) AccentInk else Color.White,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        // 右半圆弧（瞬间/锻炼）：液态玻璃（背板模糊 + 边缘折射）
-        LiquidGlassSurface(
-            modifier = Modifier
-                .weight(1f)
-                .height(56.dp)
-                .shadow(6.dp, arcShape, ambientColor = arcShadow, spotColor = arcShadow),
-            backdrop = contentLayer,
-            cornerRadius = 28.dp,
-            blur = 20f,
-            refraction = 8.dp,
-            chromatic = 0.04f,
-            tint = arcTint,
-            rimTint = arcRim,
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                rightNavItems.forEach { item ->
-                    NavIcon(
-                        item = item,
-                        isActive = currentRoute == item.route,
-                        activeTint = activeTint,
-                        idleTint = idleTint,
-                        onClick = { onNavigate(item.route) },
-                    )
-                }
+            navItems.forEach { item ->
+                NavTab(
+                    item = item,
+                    selected = currentRoute == item.route,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onNavigate(item.route) },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun NavIcon(
+private fun NavTab(
     item: NavItem,
-    isActive: Boolean,
-    activeTint: Color,
-    idleTint: Color,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val scale by animateFloatAsState(
-        targetValue = if (isActive) 1.1f else 1f,
+    val dark = LocalDarkTheme.current
+    val shape = RoundedCornerShape(22.dp)
+    val accent = MaterialTheme.colorScheme.tertiary
+    val activeBg = accent.copy(alpha = if (dark) 0.22f else 0.13f)
+    val bg by animateColorAsState(
+        targetValue = if (selected) activeBg else Color.Transparent,
         animationSpec = tween(DurState),
-        label = "navScale",
+        label = "navTabBg",
     )
-    // 选中小圆点 = 墨色强调（黑即强调，全 App 底栏不出现彩色）
-    val dotColor by animateColorAsState(
-        targetValue = if (isActive) activeTint else Color.Transparent,
+    val activeColor = accent
+    val idleColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val fg by animateColorAsState(
+        targetValue = if (selected) activeColor else idleColor,
         animationSpec = tween(DurState),
-        label = "navDot",
+        label = "navTabFg",
     )
-    // 图标绝对居中（上下左右对称），选中指示小圆点叠加在底部、仅选中时出现
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1.06f else 1f,
+        animationSpec = tween(DurState),
+        label = "navIconScale",
+    )
+    val label = stringResource(item.labelRes)
+
     Box(
-        modifier = Modifier
-            .size(44.dp)
-            .pressScale(onPress = onClick),
+        modifier = modifier
+            .fillMaxSize()
+            .clip(shape)
+            .background(bg)
+            .pressScale(onPress = onClick, pressedScale = 0.94f),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = item.icon,
-            contentDescription = stringResource(item.labelRes),
-            tint = if (isActive) activeTint else idleTint,
-            modifier = Modifier
-                .size(24.dp)
-                .scale(scale),
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .size(4.dp)
-                .clip(CircleShape)
-                .background(dotColor),
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = item.icon,
+                contentDescription = null,
+                tint = fg,
+                modifier = Modifier
+                    .size(22.dp)
+                    .scale(iconScale),
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                color = fg,
+                maxLines = 1,
+            )
+        }
     }
 }
